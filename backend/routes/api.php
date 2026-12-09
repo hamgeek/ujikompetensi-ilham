@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\LampiranController;
 use App\Http\Controllers\Api\PerangkatDaerahController;
 use App\Http\Controllers\Api\PermintaanController;
 use App\Http\Controllers\Api\UserController;
@@ -50,6 +51,19 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/permintaan/{permintaan}/riwayat', [PermintaanController::class, 'riwayat'])
         ->whereUuid('permintaan')
         ->name('api.permintaan.riwayat');
+
+    // Lampiran (pakai ?inline=1 untuk preview langsung)
+    Route::post('/permintaan/{permintaan}/lampiran', [LampiranController::class, 'store'])
+        ->whereUuid('permintaan')
+        ->middleware('role:operator')
+        ->name('api.lampiran.store');
+    Route::get('/lampiran/{lampiran}/download', [LampiranController::class, 'download'])
+        ->whereUuid('lampiran')
+        ->name('api.lampiran.download');
+    Route::delete('/lampiran/{lampiran}', [LampiranController::class, 'destroy'])
+        ->whereUuid('lampiran')
+        ->middleware('role:operator')
+        ->name('api.lampiran.destroy');
 
     // Data Master (khusus admin)
     Route::middleware('role:admin')->group(function () {

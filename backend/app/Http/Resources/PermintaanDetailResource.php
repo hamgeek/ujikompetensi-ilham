@@ -49,6 +49,7 @@ class PermintaanDetailResource extends JsonResource
                 'started_at' => $this->started_at?->timezone('Asia/Jakarta')->toIso8601String(),
                 'completed_at' => $this->completed_at?->timezone('Asia/Jakarta')->toIso8601String(),
             ],
+            'lampiran' => LampiranResource::collection($this->whenLoaded('lampiran')),
             'riwayat_status' => RiwayatStatusResource::collection($this->whenLoaded('riwayatStatus')),
             'created_at' => $this->created_at?->timezone('Asia/Jakarta')->toIso8601String(),
             'updated_at' => $this->updated_at?->timezone('Asia/Jakarta')->toIso8601String(),

@@ -12,10 +12,17 @@ use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 class PermintaanService
 {
+    protected LampiranService $lampiranService;
+
+    public function __construct(LampiranService $lampiranService)
+    {
+        $this->lampiranService = $lampiranService;
+    }
     public function paginateForUser(User $user, array $params = []): LengthAwarePaginator
     {
         $perPage = min(max((int) ($params['per_page'] ?? 10), 1), 50);
@@ -57,13 +64,13 @@ class PermintaanService
         ]);
     }
 
-    public function create(User $operator, array $data): Permintaan
+    public function create(User $operator, array $data, ?UploadedFile $lampiran = null): Permintaan
     {
         if (! $operator->perangkat_daerah_id) {
             throw new ApiException('Akun operator belum terhubung dengan perangkat daerah.', 409);
         }
 
-        return DB::transaction(function () use ($operator, $data) {
+        return DB::transaction(function () use ($operator, $data, $lampiran) {
             $now = now('Asia/Jakarta');
             $nomor = $this->generateNextNomor($now->year);
 
@@ -86,6 +93,10 @@ class PermintaanService
                 'catatan' => 'Permintaan diajukan oleh operator perangkat daerah.',
                 'waktu' => $now,
             ]);
+
+            if ($lampiran) {
+                $this->lampiranService->upload($permintaan, $operator, $lampiran, false);
+            }
 
             return $permintaan->load('perangkatDaerah');
         });

@@ -50,7 +50,11 @@ class PermintaanController extends Controller
     {
         Gate::authorize('create', Permintaan::class);
 
-        $permintaan = $this->permintaanService->create($request->user(), $request->validated());
+        $permintaan = $this->permintaanService->create(
+            $request->user(),
+            $request->validated(),
+            $request->file('lampiran')
+        );
 
         return $this->created(new PermintaanListResource($permintaan), 'Permintaan berhasil diajukan');
     }
