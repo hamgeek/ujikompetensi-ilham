@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\PerangkatDaerahController;
 use Illuminate\Support\Facades\Route;
 
 // Login publik
@@ -12,4 +13,11 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
+
+    // Data Master (khusus admin)
+    Route::middleware('role:admin')->group(function () {
+        Route::apiResource('perangkat-daerah', PerangkatDaerahController::class)
+            ->parameters(['perangkat-daerah' => 'perangkatDaerah'])
+            ->names('api.perangkat-daerah');
+    });
 });
