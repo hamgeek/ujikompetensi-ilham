@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DokumenPermintaanController;
 use App\Http\Controllers\Api\LampiranController;
 use App\Http\Controllers\Api\PerangkatDaerahController;
 use App\Http\Controllers\Api\PermintaanController;
@@ -51,6 +52,14 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/permintaan/{permintaan}/riwayat', [PermintaanController::class, 'riwayat'])
         ->whereUuid('permintaan')
         ->name('api.permintaan.riwayat');
+
+    // Dokumen PDF resmi (Tanda Terima & Berita Acara)
+    Route::get('/permintaan/{permintaan}/tanda-terima', [DokumenPermintaanController::class, 'tandaTerima'])
+        ->whereUuid('permintaan')
+        ->name('api.permintaan.tanda-terima');
+    Route::get('/permintaan/{permintaan}/berita-acara', [DokumenPermintaanController::class, 'beritaAcara'])
+        ->whereUuid('permintaan')
+        ->name('api.permintaan.berita-acara');
 
     // Lampiran (pakai ?inline=1 untuk preview langsung)
     Route::post('/permintaan/{permintaan}/lampiran', [LampiranController::class, 'store'])
