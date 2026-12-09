@@ -2,14 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Enums\PeranUser;
+use App\Models\PerangkatDaerah;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-/**
- * @extends Factory<User>
- */
 class UserFactory extends Factory
 {
     /**
@@ -26,9 +25,13 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
+            'username' => 'user.'.strtolower(Str::random(8)),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'peran' => PeranUser::Operator,
+            'perangkat_daerah_id' => null,
+            'is_active' => true,
             'remember_token' => Str::random(10),
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
@@ -36,12 +39,43 @@ class UserFactory extends Factory
         ];
     }
 
+    public function admin(?PerangkatDaerah $perangkatDaerah = null): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'peran' => PeranUser::Admin,
+            'perangkat_daerah_id' => $perangkatDaerah?->id,
+        ]);
+    }
+
+    public function developer(?PerangkatDaerah $perangkatDaerah = null): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'peran' => PeranUser::Developer,
+            'perangkat_daerah_id' => $perangkatDaerah?->id,
+        ]);
+    }
+
+    public function operator(?PerangkatDaerah $perangkatDaerah = null): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'peran' => PeranUser::Operator,
+            'perangkat_daerah_id' => $perangkatDaerah !== null ? $perangkatDaerah->id : PerangkatDaerah::factory(),
+        ]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_active' => false,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (array $attributes): array => [
             'email_verified_at' => null,
         ]);
     }
@@ -51,7 +85,7 @@ class UserFactory extends Factory
      */
     public function withTwoFactor(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (array $attributes): array => [
             'two_factor_secret' => encrypt('secret'),
             'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
             'two_factor_confirmed_at' => now(),
