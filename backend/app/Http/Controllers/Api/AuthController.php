@@ -17,7 +17,8 @@ class AuthController extends Controller
     {
         $username = trim($request->validated('username'));
         $password = $request->validated('password');
-        $deviceName = $request->input('device_name', 'api-client') ?: 'api-client';
+        $rawDevice = trim((string) $request->input('device_name', ''));
+        $deviceName = $rawDevice !== '' ? $rawDevice : 'api-client';
 
         $user = User::with('perangkatDaerah')
             ->where('username', $username)
