@@ -9,7 +9,7 @@ Route::post('/login', [AuthController::class, 'login'])
     ->name('api.login');
 
 // Endpoint terproteksi Sanctum
-Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
 });

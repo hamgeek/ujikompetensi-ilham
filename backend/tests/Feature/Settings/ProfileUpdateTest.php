@@ -33,7 +33,7 @@ test('profile information can be updated', function () {
     expect($user->email_verified_at)->toBeNull();
 });
 
-test('email is stored in lowercase so the user can still log in', function () {
+test('email is stored in lowercase and user can still log in with username', function () {
     $user = User::factory()->create();
 
     $this
@@ -49,7 +49,7 @@ test('email is stored in lowercase so the user can still log in', function () {
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [
-        'email' => 'Test@Example.com',
+        'username' => $user->username,
         'password' => 'password',
     ]);
 
@@ -105,7 +105,7 @@ test('user can delete their account', function () {
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    $this->assertSoftDeleted($user);
 });
 
 test('correct password must be provided to delete account', function () {
