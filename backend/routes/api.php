@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DokumenPermintaanController;
+use App\Http\Controllers\Api\KomentarPermintaanController;
 use App\Http\Controllers\Api\LampiranController;
 use App\Http\Controllers\Api\PerangkatDaerahController;
 use App\Http\Controllers\Api\PermintaanController;
@@ -60,6 +61,14 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/permintaan/{permintaan}/berita-acara', [DokumenPermintaanController::class, 'beritaAcara'])
         ->whereUuid('permintaan')
         ->name('api.permintaan.berita-acara');
+
+    // Komentar / diskusi permintaan
+    Route::get('/permintaan/{permintaan}/komentar', [KomentarPermintaanController::class, 'index'])
+        ->whereUuid('permintaan')
+        ->name('api.permintaan.komentar.index');
+    Route::post('/permintaan/{permintaan}/komentar', [KomentarPermintaanController::class, 'store'])
+        ->whereUuid('permintaan')
+        ->name('api.permintaan.komentar.store');
 
     // Lampiran (pakai ?inline=1 untuk preview langsung)
     Route::post('/permintaan/{permintaan}/lampiran', [LampiranController::class, 'store'])
