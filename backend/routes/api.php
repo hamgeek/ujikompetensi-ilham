@@ -19,9 +19,11 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::middleware('role:admin')->group(function () {
         Route::apiResource('perangkat-daerah', PerangkatDaerahController::class)
             ->parameters(['perangkat-daerah' => 'perangkatDaerah'])
+            ->whereUuid('perangkatDaerah')
             ->names('api.perangkat-daerah');
 
         Route::apiResource('users', UserController::class)
+            ->whereUuid('user')
             ->names('api.users');
     });
 });

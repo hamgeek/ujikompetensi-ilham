@@ -8,6 +8,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -111,6 +112,24 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($e instanceof ThrottleRequestsException) {
                 return response()->json(['success' => false, 'message' => 'Terlalu banyak permintaan. Silakan coba lagi beberapa saat.'], 429);
+            }
+
+            if ($e instanceof QueryException) {
+                $sqlState = $e->errorInfo[0] ?? null;
+                $driverCode = (int) ($e->errorInfo[1] ?? 0);
+
+                if ($sqlState === '23000') {
+                    if ($driverCode === 1451) {
+                        return response()->json(['success' => false, 'message' => 'Data tidak dapat dihapus karena masih digunakan oleh data lain.'], 409);
+                    }
+                    if ($driverCode === 1062) {
+                        return response()->json(['success' => false, 'message' => 'Data sudah terdaftar dan tidak boleh duplikat.'], 409);
+                    }
+
+                    return response()->json(['success' => false, 'message' => 'Operasi ditolak karena konflik integritas data.'], 409);
+                }
+
+                return response()->json(['success' => false, 'message' => 'Terjadi kesalahan internal pada server. Silakan coba beberapa saat lagi.'], 500);
             }
 
             if ($e instanceof HttpExceptionInterface) {
