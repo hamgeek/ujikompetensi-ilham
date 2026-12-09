@@ -93,6 +93,13 @@ class PermintaanService
 
     public function update(Permintaan $permintaan, array $data): Permintaan
     {
+        if ($permintaan->status !== StatusPermintaan::Diajukan) {
+            throw new ApiException(
+                "Permintaan tidak dapat diubah karena statusnya sudah '{$permintaan->status->value}'.",
+                409
+            );
+        }
+
         $permintaan->update([
             'judul' => $data['judul'],
             'jenis' => $data['jenis'],
@@ -105,6 +112,13 @@ class PermintaanService
 
     public function delete(Permintaan $permintaan): void
     {
+        if ($permintaan->status !== StatusPermintaan::Diajukan) {
+            throw new ApiException(
+                "Permintaan tidak dapat dihapus karena statusnya sudah '{$permintaan->status->value}'.",
+                409
+            );
+        }
+
         $permintaan->delete();
     }
 

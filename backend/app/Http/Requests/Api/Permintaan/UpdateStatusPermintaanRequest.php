@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\Permintaan;
 
+use App\Enums\PeranUser;
 use App\Enums\PrioritasPermintaan;
 use App\Enums\StatusPermintaan;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,7 +29,10 @@ class UpdateStatusPermintaanRequest extends FormRequest
                 'required_if:status,disetujui',
                 'nullable',
                 'uuid',
-                Rule::exists('users', 'id'),
+                Rule::exists('users', 'id')
+                    ->where('peran', PeranUser::Developer->value)
+                    ->where('is_active', true)
+                    ->whereNull('deleted_at'),
             ],
         ];
     }
