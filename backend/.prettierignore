@@ -1,0 +1,11 @@
+# Only format the Inertia workspace (resources/js)
+/*
+!/resources/
+/resources/*
+!/resources/js/
+
+# Ignore auto-generated and shadcn/ui primitive files inside resources/js
+/resources/js/actions/
+/resources/js/routes/
+/resources/js/wayfinder/
+/resources/js/components/ui/
