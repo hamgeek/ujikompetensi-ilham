@@ -1,16 +1,27 @@
 <?php
 
+use App\Exceptions\ApiException;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -22,9 +33,89 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        $exceptions->dontReportDuplicates();
+
+        $exceptions->shouldRenderJsonWhen(function (Request $request) {
+            return $request->is('api/*') || $request->expectsJson();
+        });
+
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            if ($e instanceof ApiException) {
+                $payload = [
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ];
+                if ($e->errors !== null) {
+                    $payload['errors'] = $e->errors;
+                }
+
+                return response()->json($payload, $e->statusCode);
+            }
+
+            if ($e instanceof ValidationException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validasi input gagal',
+                    'errors' => $e->errors(),
+                ], 422);
+            }
+
+            if ($e instanceof AuthenticationException) {
+                $msg = $e->getMessage();
+                if ($msg === '' || $msg === 'Unauthenticated.') {
+                    $msg = 'Sesi tidak valid atau token tidak ditemukan. Silakan login kembali.';
+                }
+
+                return response()->json(['success' => false, 'message' => $msg], 401);
+            }
+
+            if ($e instanceof AuthorizationException || $e instanceof AccessDeniedHttpException) {
+                $msg = $e->getMessage();
+                if ($msg === '' || $msg === 'This action is unauthorized.') {
+                    $msg = 'Anda tidak memiliki hak akses untuk melakukan tindakan ini.';
+                }
+
+                return response()->json(['success' => false, 'message' => $msg], 403);
+            }
+
+            if ($e instanceof ModelNotFoundException) {
+                return response()->json(['success' => false, 'message' => 'Data yang diminta tidak ditemukan.'], 404);
+            }
+
+            if ($e instanceof NotFoundHttpException) {
+                $msg = $e->getPrevious() instanceof ModelNotFoundException
+                    ? 'Data yang diminta tidak ditemukan.'
+                    : 'Endpoint yang diminta tidak ditemukan.';
+
+                return response()->json(['success' => false, 'message' => $msg], 404);
+            }
+
+            if ($e instanceof MethodNotAllowedHttpException) {
+                return response()->json(['success' => false, 'message' => 'Metode HTTP tidak diizinkan untuk endpoint ini.'], 405);
+            }
+
+            if ($e instanceof ThrottleRequestsException) {
+                return response()->json(['success' => false, 'message' => 'Terlalu banyak permintaan. Silakan coba lagi beberapa saat.'], 429);
+            }
+
+            if ($e instanceof HttpExceptionInterface) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage() ?: 'Permintaan tidak dapat diproses.',
+                ], $e->getStatusCode());
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan internal pada server. Silakan coba beberapa saat lagi.',
+            ], 500);
+        });
     })->create();
