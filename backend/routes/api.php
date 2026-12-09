@@ -33,6 +33,19 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         ->middleware('role:operator')
         ->name('api.permintaan.destroy');
 
+    // Alur status, progres & riwayat (riwayat hanya baca / immutable)
+    Route::patch('/permintaan/{permintaan}/status', [PermintaanController::class, 'updateStatus'])
+        ->whereUuid('permintaan')
+        ->middleware('role:admin,developer')
+        ->name('api.permintaan.status');
+    Route::post('/permintaan/{permintaan}/progres', [PermintaanController::class, 'storeProgres'])
+        ->whereUuid('permintaan')
+        ->middleware('role:developer')
+        ->name('api.permintaan.progres');
+    Route::get('/permintaan/{permintaan}/riwayat', [PermintaanController::class, 'riwayat'])
+        ->whereUuid('permintaan')
+        ->name('api.permintaan.riwayat');
+
     // Data Master (khusus admin)
     Route::middleware('role:admin')->group(function () {
         Route::apiResource('perangkat-daerah', PerangkatDaerahController::class)

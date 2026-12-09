@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Permintaan\IndexPermintaanRequest;
 use App\Http\Requests\Api\Permintaan\StorePermintaanRequest;
+use App\Http\Requests\Api\Permintaan\StoreProgresPermintaanRequest;
 use App\Http\Requests\Api\Permintaan\UpdatePermintaanRequest;
+use App\Http\Requests\Api\Permintaan\UpdateStatusPermintaanRequest;
 use App\Http\Resources\PermintaanDetailResource;
 use App\Http\Resources\PermintaanListResource;
+use App\Http\Resources\RiwayatStatusResource;
 use App\Models\Permintaan;
 use App\Services\PermintaanService;
 use Illuminate\Http\JsonResponse;
@@ -68,5 +71,50 @@ class PermintaanController extends Controller
         $this->permintaanService->delete($permintaan);
 
         return $this->ok(null, 'Permintaan berhasil dihapus');
+    }
+
+    public function updateStatus(UpdateStatusPermintaanRequest $request, Permintaan $permintaan): JsonResponse
+    {
+        Gate::authorize('transitionStatus', $permintaan);
+
+        $updated = $this->permintaanService->transitionStatus(
+            $permintaan,
+            $request->user(),
+            $request->validated()
+        );
+
+        return $this->ok([
+            'id' => $updated->id,
+            'nomor' => $updated->nomor,
+            'status' => $updated->status->value,
+            'prioritas' => $updated->prioritas?->value,
+            'developer_id' => $updated->developer_id,
+            'updated_at' => $updated->updated_at?->timezone('Asia/Jakarta')->toIso8601String(),
+        ], "Status permintaan berhasil diperbarui menjadi {$updated->status->value}");
+    }
+
+    public function storeProgres(StoreProgresPermintaanRequest $request, Permintaan $permintaan): JsonResponse
+    {
+        Gate::authorize('storeProgres', $permintaan);
+
+        $riwayat = $this->permintaanService->storeProgres(
+            $permintaan,
+            $request->user(),
+            $request->validated('catatan')
+        );
+
+        return $this->created(new RiwayatStatusResource($riwayat), 'Catatan progres berhasil ditambahkan');
+    }
+
+    public function riwayat(Permintaan $permintaan): JsonResponse
+    {
+        Gate::authorize('view', $permintaan);
+
+        $list = $this->permintaanService->listRiwayat($permintaan);
+
+        return $this->ok(
+            RiwayatStatusResource::collection($list)->resolve(),
+            'Riwayat status permintaan berhasil diambil'
+        );
     }
 }
