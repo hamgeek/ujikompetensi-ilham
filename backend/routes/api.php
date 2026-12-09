@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\PerangkatDaerahController;
 use App\Http\Controllers\Api\PermintaanController;
 use App\Http\Controllers\Api\UserController;
@@ -15,6 +16,10 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
+
+    // Dashboard
+    Route::get('/dashboard/summary', [DashboardController::class, 'summary'])
+        ->name('api.dashboard.summary');
 
     // Permintaan
     Route::get('/permintaan', [PermintaanController::class, 'index'])->name('api.permintaan.index');
