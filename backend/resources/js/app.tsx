@@ -1,41 +1,32 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from 'sonner';
 
-import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { initializeTheme } from '@/hooks/use-appearance';
-import AppLayout from '@/layouts/app-layout';
-import AuthLayout from '@/layouts/auth-layout';
-import SettingsLayout from '@/layouts/settings/layout';
+import AppLayout from '@/layouts/AppLayout';
+import AuthLayout from '@/layouts/AuthLayout';
+import { queryClient } from '@/lib/queryClient';
+import { useUiStore } from '@/stores/useUiStore';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'SI-Permintaan Diskominfo';
+
+function ThemedToaster() {
+    const theme = useUiStore((s) => s.theme);
+    return <Toaster theme={theme} position="top-right" richColors closeButton />;
+}
 
 void createInertiaApp({
-  title: (title) => (title ? `${title} - ${appName}` : appName),
-  layout: (name) => {
-    switch (true) {
-      case name === 'welcome':
-        return null;
-      case name.startsWith('auth/'):
-        return AuthLayout;
-      case name.startsWith('settings/'):
-        return [AppLayout, SettingsLayout];
-      default:
-        return AppLayout;
-    }
-  },
-  strictMode: true,
-  withApp(app) {
-    return (
-      <TooltipProvider delayDuration={0}>
-        {app}
-        <Toaster />
-      </TooltipProvider>
-    );
-  },
-  progress: {
-    color: '#4B5563',
-  },
+    title: (title) => (title ? `${title} - ${appName}` : appName),
+    layout: (name) => (name.startsWith('Auth/') ? AuthLayout : AppLayout),
+    strictMode: true,
+    withApp(app) {
+        return (
+            <QueryClientProvider client={queryClient}>
+                {app}
+                <ThemedToaster />
+            </QueryClientProvider>
+        );
+    },
+    progress: {
+        color: '#465fff',
+    },
 });
-
-// This will set light / dark mode on load...
-initializeTheme();
