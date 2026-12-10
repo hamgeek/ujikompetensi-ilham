@@ -1,0 +1,225 @@
+Project permintaan_aplikasi {
+  database_type: 'MySQL'
+  Note: 'ERD Sistem Pengelolaan Permintaan Pengembangan Aplikasi Perangkat Daerah'
+}
+
+Enum jenis_perangkat_daerah {
+  dinas
+  badan
+  kecamatan
+}
+
+Enum peran_user {
+  admin
+  developer
+  operator
+}
+
+Enum jenis_permintaan {
+  aplikasi_baru
+  pengembangan_fitur
+  perbaikan_bug
+}
+
+Enum prioritas_permintaan {
+  rendah
+  sedang
+  tinggi
+}
+
+Enum status_permintaan {
+  diajukan
+  diverifikasi
+  ditolak
+  disetujui
+  dikerjakan
+  selesai
+}
+
+Table perangkat_daerah {
+  id char(36) [pk, note: 'UUID']
+  kode varchar(20) [not null, unique]
+  nama varchar(150) [not null]
+  jenis jenis_perangkat_daerah [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  deleted_at timestamp [null]
+
+  indexes {
+    jenis
+    is_active
+  }
+}
+
+Table users {
+  id char(36) [pk, note: 'UUID']
+  name varchar(150) [not null]
+  username varchar(50) [not null, unique]
+  email varchar(150) [null, unique]
+  email_verified_at timestamp [null]
+  password varchar(255) [not null]
+  peran peran_user [not null, default: 'operator']
+  perangkat_daerah_id char(36) [null]
+  is_active boolean [not null, default: true]
+  remember_token varchar(100) [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  deleted_at timestamp [null]
+
+  indexes {
+    peran
+    perangkat_daerah_id
+    is_active
+  }
+}
+
+Table permintaan {
+  id char(36) [pk, note: 'UUID']
+  nomor varchar(30) [not null, unique, note: 'REQ-YYYY-NNNN']
+  judul varchar(200) [not null]
+  jenis jenis_permintaan [not null]
+  deskripsi text [not null]
+  target_tanggal date [not null]
+  prioritas prioritas_permintaan [null]
+  status status_permintaan [not null, default: 'diajukan']
+  perangkat_daerah_id char(36) [not null]
+  pemohon_id char(36) [not null]
+  developer_id char(36) [null]
+  verified_by char(36) [null]
+  alasan_penolakan text [null]
+  catatan_penyelesaian text [null]
+  verified_at timestamp [null]
+  approved_at timestamp [null]
+  started_at timestamp [null]
+  completed_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  deleted_at timestamp [null]
+
+  indexes {
+    status
+    prioritas
+    jenis
+    target_tanggal
+    perangkat_daerah_id
+    pemohon_id
+    developer_id
+    (status, perangkat_daerah_id) [name: 'idx_permintaan_status_opd']
+    (status, developer_id) [name: 'idx_permintaan_status_dev']
+  }
+}
+
+Table riwayat_status {
+  id char(36) [pk, note: 'UUID']
+  permintaan_id char(36) [not null]
+  status_dari status_permintaan [null]
+  status_ke status_permintaan [not null]
+  user_id char(36) [not null]
+  catatan text [null]
+  waktu timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    permintaan_id
+    user_id
+    waktu
+    (permintaan_id, waktu) [name: 'idx_riwayat_permintaan_waktu']
+  }
+
+  Note: 'Log perubahan status (append-only, tidak diubah/dihapus)'
+}
+
+Table lampiran {
+  id char(36) [pk, note: 'UUID']
+  permintaan_id char(36) [not null]
+  uploaded_by char(36) [not null]
+  nama_file varchar(255) [not null]
+  path varchar(255) [not null]
+  disk varchar(30) [not null, default: 'local']
+  ukuran int [not null]
+  tipe varchar(100) [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  indexes {
+    permintaan_id
+    uploaded_by
+  }
+}
+
+Table komentar_permintaan {
+  id char(36) [pk, note: 'UUID']
+  permintaan_id char(36) [not null]
+  user_id char(36) [not null]
+  pesan text [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  indexes {
+    permintaan_id
+    user_id
+    (permintaan_id, created_at) [name: 'idx_komentar_permintaan_created']
+  }
+}
+
+Table notifications {
+  id char(36) [pk]
+  type varchar(255) [not null]
+  notifiable_type varchar(255) [not null]
+  notifiable_id char(36) [not null]
+  data text [not null]
+  read_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  indexes {
+    (notifiable_type, notifiable_id)
+    read_at
+    created_at
+  }
+}
+
+Table personal_access_tokens {
+  id bigint [pk, increment]
+  tokenable_type varchar(255) [not null]
+  tokenable_id char(36) [not null]
+  name varchar(255) [not null]
+  token varchar(64) [not null, unique]
+  abilities text [null]
+  last_used_at timestamp [null]
+  expires_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  indexes {
+    (tokenable_type, tokenable_id)
+    expires_at
+  }
+}
+
+Table sessions {
+  id varchar(255) [pk]
+  user_id char(36) [null]
+  ip_address varchar(45) [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+
+  indexes {
+    user_id
+    last_activity
+  }
+}
+
+Ref: users.perangkat_daerah_id > perangkat_daerah.id [delete: set null, update: cascade]
+Ref: permintaan.perangkat_daerah_id > perangkat_daerah.id [delete: restrict, update: cascade]
+Ref: permintaan.pemohon_id > users.id [delete: restrict, update: cascade]
+Ref: permintaan.developer_id > users.id [delete: set null, update: cascade]
+Ref: permintaan.verified_by > users.id [delete: set null, update: cascade]
+Ref: riwayat_status.permintaan_id > permintaan.id [delete: cascade, update: cascade]
+Ref: riwayat_status.user_id > users.id [delete: restrict, update: cascade]
+Ref: lampiran.permintaan_id > permintaan.id [delete: cascade, update: cascade]
+Ref: lampiran.uploaded_by > users.id [delete: restrict, update: cascade]
+Ref: komentar_permintaan.permintaan_id > permintaan.id [delete: cascade, update: cascade]
+Ref: komentar_permintaan.user_id > users.id [delete: restrict, update: cascade]
+Ref: sessions.user_id > users.id [delete: cascade, update: cascade]
