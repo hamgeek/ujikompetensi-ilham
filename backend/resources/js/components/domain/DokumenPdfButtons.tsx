@@ -21,7 +21,7 @@ export default function DokumenPdfButtons({
             <Button
                 variant="outline"
                 size="sm"
-                onClick={() => openUrl(`/api/permintaan/${permintaanId}/tanda-terima?inline=1`)}
+                onClick={() => openUrl(`/permintaan/${permintaanId}/tanda-terima?inline=1`)}
             >
                 <FileText className="h-4 w-4" />
                 Tanda Terima PDF
@@ -36,7 +36,7 @@ export default function DokumenPdfButtons({
                         ? 'Pratinjau Berita Acara Penyelesaian'
                         : 'Berita acara hanya tersedia setelah status Selesai'
                 }
-                onClick={() => openUrl(`/api/permintaan/${permintaanId}/berita-acara?inline=1`)}
+                onClick={() => openUrl(`/permintaan/${permintaanId}/berita-acara?inline=1`)}
             >
                 <FileDown className="h-4 w-4" />
                 Berita Acara PDF

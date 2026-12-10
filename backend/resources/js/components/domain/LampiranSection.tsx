@@ -107,7 +107,7 @@ export default function LampiranSection({ permintaanId, items, canManage }: Lamp
                                     Preview
                                 </Button>
                                 <a
-                                    href={item.download_url}
+                                    href={`/lampiran/${item.id}/download`}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
                                 >
                                     <Download className="h-4 w-4" />
@@ -149,14 +149,14 @@ export default function LampiranSection({ permintaanId, items, canManage }: Lamp
                         {previewItem.tipe.startsWith('image/') ? (
                             <div className="flex max-h-[70vh] justify-center overflow-auto rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
                                 <img
-                                    src={previewItem.preview_url}
+                                    src={`/lampiran/${previewItem.id}/download?inline=1`}
                                     alt={previewItem.nama_file}
                                     className="max-h-[65vh] rounded object-contain"
                                 />
                             </div>
                         ) : (
                             <iframe
-                                src={previewItem.preview_url}
+                                src={`/lampiran/${previewItem.id}/download?inline=1`}
                                 title={previewItem.nama_file}
                                 className="h-[70vh] w-full rounded-lg border border-gray-200 dark:border-gray-700"
                             />
@@ -165,12 +165,18 @@ export default function LampiranSection({ permintaanId, items, canManage }: Lamp
                             <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => window.open(previewItem.preview_url, '_blank', 'noopener,noreferrer')}
+                                onClick={() =>
+                                    window.open(
+                                        `/lampiran/${previewItem.id}/download?inline=1`,
+                                        '_blank',
+                                        'noopener,noreferrer'
+                                    )
+                                }
                             >
                                 Buka di Tab Baru
                             </Button>
                             <a
-                                href={previewItem.download_url}
+                                href={`/lampiran/${previewItem.id}/download`}
                                 className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-600"
                             >
                                 <Download className="h-4 w-4" />

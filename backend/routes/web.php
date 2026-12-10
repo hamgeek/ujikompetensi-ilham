@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\DokumenPermintaanController;
+use App\Http\Controllers\Api\LampiranController;
 use App\Http\Controllers\Web\AdminPageController;
 use App\Http\Controllers\Web\DeveloperPageController;
 use App\Http\Controllers\Web\OperatorPageController;
@@ -12,6 +14,17 @@ Route::get('/login', [PageController::class, 'loginView'])->name('login');
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/dashboard', [PageController::class, 'dashboard'])->name('dashboard');
     Route::get('/notifications', [PageController::class, 'notifications'])->name('notifications.index');
+
+    // Unduh & pratinjau dokumen PDF dan lampiran via sesi web browser
+    Route::get('/permintaan/{permintaan}/tanda-terima', [DokumenPermintaanController::class, 'tandaTerima'])
+        ->whereUuid('permintaan')
+        ->name('web.permintaan.tanda-terima');
+    Route::get('/permintaan/{permintaan}/berita-acara', [DokumenPermintaanController::class, 'beritaAcara'])
+        ->whereUuid('permintaan')
+        ->name('web.permintaan.berita-acara');
+    Route::get('/lampiran/{lampiran}/download', [LampiranController::class, 'download'])
+        ->whereUuid('lampiran')
+        ->name('web.lampiran.download');
 
     Route::prefix('/admin')
         ->name('admin.')
