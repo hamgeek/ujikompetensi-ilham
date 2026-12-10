@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 
 import UserFormModal from '@/components/domain/UserFormModal';
 import Badge from '@/components/tailadmin/Badge';

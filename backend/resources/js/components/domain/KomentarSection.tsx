@@ -1,5 +1,5 @@
+import { type FormEvent,useState } from 'react';
 import { Send } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
 
 import Badge from '@/components/tailadmin/Badge';
 import Button from '@/components/tailadmin/Button';

@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import { Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 
 import OpdFormModal from '@/components/domain/OpdFormModal';
 import Badge from '@/components/tailadmin/Badge';

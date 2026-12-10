@@ -1,5 +1,5 @@
-import { Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Moon, Sun } from 'lucide-react';
 
 import { useUiStore } from '@/stores/useUiStore';
 

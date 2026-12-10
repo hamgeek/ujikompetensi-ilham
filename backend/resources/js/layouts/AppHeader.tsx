@@ -1,6 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { Bell, ChevronDown, LogOut, Menu, Moon, Settings, Sun, User as UserIcon, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { queryClient } from '@/lib/queryClient';

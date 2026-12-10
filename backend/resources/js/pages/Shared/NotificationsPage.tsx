@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Bell, CheckCheck } from 'lucide-react';
-import { useState } from 'react';
 
 import Badge from '@/components/tailadmin/Badge';
 import Button from '@/components/tailadmin/Button';

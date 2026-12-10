@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, ClipboardPlus, Play } from 'lucide-react';
-import { useState } from 'react';
 
 import DeveloperActionModal, {
     type DeveloperActionType,

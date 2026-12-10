@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import {
     Bell,
@@ -9,7 +10,6 @@ import {
     Settings,
     Users,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
 
 import { useUiStore } from '@/stores/useUiStore';
 

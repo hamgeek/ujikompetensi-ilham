@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { Eye, FilePlus2, Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 
 import { JenisBadge, PrioritasBadge, StatusBadge } from '@/components/domain/Badges';
 import PermintaanFilterBar, {

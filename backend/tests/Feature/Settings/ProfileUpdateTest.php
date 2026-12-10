@@ -124,3 +124,32 @@ test('correct password must be provided to delete account', function () {
 
     expect($user->fresh())->not->toBeNull();
 });
+
+test('user without email can update profile name', function () {
+    $user = User::factory()->create(['email' => null]);
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => 'Nama Baru',
+            'email' => '',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('profile.edit'));
+
+    expect($user->refresh()->name)->toBe('Nama Baru')
+        ->and($user->email)->toBeNull();
+});
+
+test('admin cannot delete own account from profile page', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->from(route('profile.edit'))
+        ->delete(route('profile.destroy'), [
+            'password' => 'password',
+        ])
+        ->assertSessionHasErrors('password')
+        ->assertRedirect(route('profile.edit'));
+
+    expect($admin->fresh())->not->toBeNull();
+});

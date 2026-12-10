@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 
 import KomentarSection from '@/components/domain/KomentarSection';
 import LampiranSection from '@/components/domain/LampiranSection';

@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, UserCheck, XCircle } from 'lucide-react';
-import { useState } from 'react';
 
 import AdminStatusModal, { type AdminActionType } from '@/components/domain/AdminStatusModal';
 import KomentarSection from '@/components/domain/KomentarSection';
