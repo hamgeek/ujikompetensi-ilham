@@ -3,19 +3,9 @@ import { Bell, ChevronDown, LogOut, Menu, Moon, Settings, Sun, User as UserIcon,
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { queryClient } from '@/lib/queryClient';
 import { useUiStore } from '@/stores/useUiStore';
-
-interface HeaderPageProps {
-    auth?: {
-        user?: {
-            name: string;
-            username: string;
-            peran: string;
-            perangkat_daerah?: { nama: string } | null;
-        } | null;
-    };
-    notifications?: { unread_count?: number };
-}
+import type { SharedPageProps } from '@/types';
 
 export default function AppHeader() {
     const theme = useUiStore((s) => s.theme);
@@ -24,7 +14,7 @@ export default function AppHeader() {
     const toggleSidebar = useUiStore((s) => s.toggleSidebar);
     const toggleMobileSidebar = useUiStore((s) => s.toggleMobileSidebar);
 
-    const { props } = usePage<HeaderPageProps>();
+    const { props } = usePage<SharedPageProps>();
     const user = props.auth?.user;
     const unreadCount = props.notifications?.unread_count ?? 0;
 
@@ -55,7 +45,10 @@ export default function AppHeader() {
             '/logout',
             {},
             {
-                onSuccess: () => toast.success('Berhasil keluar dari aplikasi.'),
+                onSuccess: () => {
+                    queryClient.clear();
+                    toast.success('Berhasil keluar dari aplikasi.');
+                },
             }
         );
     };
@@ -63,7 +56,7 @@ export default function AppHeader() {
     const initial = user?.name ? user.name.charAt(0).toUpperCase() : 'U';
 
     return (
-        <header className="sticky top-0 z-30 flex w-full border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+        <header className="sticky top-0 z-40 flex w-full border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <div className="flex w-full items-center justify-between px-4 py-3 lg:px-6">
                 <div className="flex items-center gap-3">
                     <button
@@ -72,7 +65,14 @@ export default function AppHeader() {
                         className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-100 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-gray-800"
                         aria-label="Toggle Sidebar"
                     >
-                        {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                        {isMobileOpen ? (
+                            <>
+                                <X className="h-5 w-5 lg:hidden" />
+                                <Menu className="hidden h-5 w-5 lg:block" />
+                            </>
+                        ) : (
+                            <Menu className="h-5 w-5" />
+                        )}
                     </button>
                     <p className="hidden text-sm font-medium text-gray-700 sm:block dark:text-gray-200">
                         {user?.perangkat_daerah?.nama || 'Diskominfo Kab. Nusantara Jaya'}
