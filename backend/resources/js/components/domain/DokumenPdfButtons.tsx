@@ -10,6 +10,8 @@ export default function DokumenPdfButtons({
     permintaanId: string;
     status: StatusPermintaan;
 }) {
+    const canDownloadBeritaAcara = status === 'selesai';
+
     const openUrl = (url: string) => {
         window.open(url, '_blank', 'noopener,noreferrer');
     };
@@ -25,16 +27,20 @@ export default function DokumenPdfButtons({
                 Tanda Terima PDF
             </Button>
 
-            {status === 'selesai' && (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openUrl(`/api/permintaan/${permintaanId}/berita-acara?inline=1`)}
-                >
-                    <FileDown className="h-4 w-4" />
-                    Berita Acara PDF
-                </Button>
-            )}
+            <Button
+                variant="outline"
+                size="sm"
+                disabled={!canDownloadBeritaAcara}
+                title={
+                    canDownloadBeritaAcara
+                        ? 'Pratinjau Berita Acara Penyelesaian'
+                        : 'Berita acara hanya tersedia setelah status Selesai'
+                }
+                onClick={() => openUrl(`/api/permintaan/${permintaanId}/berita-acara?inline=1`)}
+            >
+                <FileDown className="h-4 w-4" />
+                Berita Acara PDF
+            </Button>
         </div>
     );
 }

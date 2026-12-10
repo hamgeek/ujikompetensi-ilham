@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import Button from '@/components/tailadmin/Button';
 import ComponentCard from '@/components/tailadmin/ComponentCard';
 import ConfirmModal from '@/components/tailadmin/ConfirmModal';
+import Modal from '@/components/tailadmin/Modal';
 import { formatFileSize } from '@/lib/format';
 import { getFormErrors } from '@/lib/http';
 import { useDeleteLampiran, useUploadLampiran } from '@/queries/permintaan';
@@ -19,6 +20,7 @@ interface LampiranSectionProps {
 export default function LampiranSection({ permintaanId, items, canManage }: LampiranSectionProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [deleteTarget, setDeleteTarget] = useState<LampiranItem | null>(null);
+    const [previewItem, setPreviewItem] = useState<LampiranItem | null>(null);
 
     const uploadMutation = useUploadLampiran(permintaanId);
     const deleteMutation = useDeleteLampiran(permintaanId);
@@ -99,7 +101,7 @@ export default function LampiranSection({ permintaanId, items, canManage }: Lamp
                                 <Button
                                     size="sm"
                                     variant="outline"
-                                    onClick={() => window.open(item.preview_url, '_blank', 'noopener,noreferrer')}
+                                    onClick={() => setPreviewItem(item)}
                                 >
                                     <Eye className="h-4 w-4" />
                                     Preview
@@ -135,6 +137,49 @@ export default function LampiranSection({ permintaanId, items, canManage }: Lamp
                 confirmLabel="Hapus"
                 loading={deleteMutation.isPending}
             />
+
+            <Modal
+                isOpen={previewItem !== null}
+                onClose={() => setPreviewItem(null)}
+                title={previewItem?.nama_file ?? 'Pratinjau Lampiran'}
+                maxWidth="4xl"
+            >
+                {previewItem && (
+                    <div className="space-y-4">
+                        {previewItem.tipe.startsWith('image/') ? (
+                            <div className="flex max-h-[70vh] justify-center overflow-auto rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
+                                <img
+                                    src={previewItem.preview_url}
+                                    alt={previewItem.nama_file}
+                                    className="max-h-[65vh] rounded object-contain"
+                                />
+                            </div>
+                        ) : (
+                            <iframe
+                                src={previewItem.preview_url}
+                                title={previewItem.nama_file}
+                                className="h-[70vh] w-full rounded-lg border border-gray-200 dark:border-gray-700"
+                            />
+                        )}
+                        <div className="flex justify-end gap-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => window.open(previewItem.preview_url, '_blank', 'noopener,noreferrer')}
+                            >
+                                Buka di Tab Baru
+                            </Button>
+                            <a
+                                href={previewItem.download_url}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-600"
+                            >
+                                <Download className="h-4 w-4" />
+                                Unduh Berkas
+                            </a>
+                        </div>
+                    </div>
+                )}
+            </Modal>
         </ComponentCard>
     );
 }
