@@ -7,12 +7,20 @@ use App\Http\Requests\Api\Komentar\StoreKomentarPermintaanRequest;
 use App\Http\Resources\KomentarPermintaanResource;
 use App\Models\KomentarPermintaan;
 use App\Models\Permintaan;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class KomentarPermintaanController extends Controller
 {
+    protected NotificationService $notificationService;
+
+    public function __construct(NotificationService $notificationService)
+    {
+        $this->notificationService = $notificationService;
+    }
     public function index(Request $request, Permintaan $permintaan): JsonResponse
     {
         Gate::authorize('view', $permintaan);
@@ -35,12 +43,22 @@ class KomentarPermintaanController extends Controller
     {
         Gate::authorize('view', $permintaan);
 
-        $komentar = KomentarPermintaan::create([
-            'permintaan_id' => $permintaan->id,
-            'user_id' => $request->user()->id,
-            'pesan' => trim($request->validated('pesan')),
-        ]);
+        $sender = $request->user();
 
-        return $this->created(new KomentarPermintaanResource($komentar->load('user')), 'Komentar berhasil dikirim');
+        $komentar = DB::transaction(function () use ($permintaan, $sender, $request) {
+            $item = KomentarPermintaan::create([
+                'permintaan_id' => $permintaan->id,
+                'user_id' => $sender->id,
+                'pesan' => trim($request->validated('pesan')),
+            ]);
+
+            DB::afterCommit(function () use ($permintaan, $item, $sender) {
+                $this->notificationService->notifyKomentarCreated($permintaan, $item, $sender);
+            });
+
+            return $item->load('user');
+        });
+
+        return $this->created(new KomentarPermintaanResource($komentar), 'Komentar berhasil dikirim');
     }
 }

@@ -19,9 +19,12 @@ class PermintaanService
 {
     protected LampiranService $lampiranService;
 
-    public function __construct(LampiranService $lampiranService)
+    protected NotificationService $notificationService;
+
+    public function __construct(LampiranService $lampiranService, NotificationService $notificationService)
     {
         $this->lampiranService = $lampiranService;
+        $this->notificationService = $notificationService;
     }
     public function paginateForUser(User $user, array $params = []): LengthAwarePaginator
     {
@@ -98,7 +101,13 @@ class PermintaanService
                 $this->lampiranService->upload($permintaan, $operator, $lampiran, false);
             }
 
-            return $permintaan->load('perangkatDaerah');
+            $created = $permintaan->load('perangkatDaerah');
+
+            DB::afterCommit(function () use ($created, $operator) {
+                $this->notificationService->notifyPermintaanCreated($created, $operator);
+            });
+
+            return $created;
         });
     }
 
@@ -190,7 +199,13 @@ class PermintaanService
                 'waktu' => $now,
             ]);
 
-            return $permintaan->refresh();
+            $refreshed = $permintaan->refresh();
+
+            DB::afterCommit(function () use ($refreshed, $actor) {
+                $this->notificationService->notifyStatusChanged($refreshed, $actor);
+            });
+
+            return $refreshed;
         });
     }
 
@@ -214,6 +229,10 @@ class PermintaanService
             ]);
 
             $permintaan->touch();
+
+            DB::afterCommit(function () use ($permintaan, $developer) {
+                $this->notificationService->notifyProgresAdded($permintaan, $developer);
+            });
 
             return $riwayat->load('user');
         });

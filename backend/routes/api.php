@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DokumenPermintaanController;
 use App\Http\Controllers\Api\KomentarPermintaanController;
 use App\Http\Controllers\Api\LampiranController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PerangkatDaerahController;
 use App\Http\Controllers\Api\PermintaanController;
 use App\Http\Controllers\Api\UserController;
@@ -82,6 +83,17 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
         ->whereUuid('lampiran')
         ->middleware('role:operator')
         ->name('api.lampiran.destroy');
+
+    // Notifikasi in-app
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('api.notifications.index');
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])
+        ->name('api.notifications.unread-count');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])
+        ->name('api.notifications.read-all');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
+        ->whereUuid('notification')
+        ->name('api.notifications.read');
 
     // Data Master (khusus admin)
     Route::middleware('role:admin')->group(function () {
