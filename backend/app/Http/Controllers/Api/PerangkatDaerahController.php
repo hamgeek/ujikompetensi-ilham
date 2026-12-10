@@ -7,9 +7,12 @@ use App\Http\Requests\Api\PerangkatDaerah\StorePerangkatDaerahRequest;
 use App\Http\Requests\Api\PerangkatDaerah\UpdatePerangkatDaerahRequest;
 use App\Http\Resources\PerangkatDaerahResource;
 use App\Models\PerangkatDaerah;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class PerangkatDaerahController extends Controller
 {
@@ -18,29 +21,33 @@ class PerangkatDaerahController extends Controller
         Gate::authorize('viewAny', PerangkatDaerah::class);
 
         $perPage = min(max((int) $request->input('per_page', 10), 1), 50);
+        $page = max((int) $request->input('page', 1), 1);
 
-        $query = PerangkatDaerah::query();
+        $paginator = QueryBuilder::for(PerangkatDaerah::query(), $request)
+            ->allowedFilters(
+                AllowedFilter::exact('jenis'),
+                AllowedFilter::callback('is_active', function (Builder $query, mixed $value) {
+                    $parsed = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                    if ($parsed !== null) {
+                        $query->where('is_active', $parsed);
+                    }
+                }),
+                AllowedFilter::callback('search', function (Builder $query, mixed $value) {
+                    $term = is_array($value) ? trim(implode(',', $value)) : trim((string) $value);
+                    if ($term === '') {
+                        return;
+                    }
 
-        if ($request->filled('jenis')) {
-            $query->where('jenis', $request->input('jenis'));
-        }
-
-        if ($request->has('is_active') && $request->input('is_active') !== '') {
-            $active = filter_var($request->input('is_active'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            if ($active !== null) {
-                $query->where('is_active', $active);
-            }
-        }
-
-        if ($request->filled('search')) {
-            $term = trim($request->input('search'));
-            $query->where(function ($q) use ($term) {
-                $q->where('nama', 'like', "%{$term}%")
-                    ->orWhere('kode', 'like', "%{$term}%");
-            });
-        }
-
-        $paginator = $query->orderBy('nama')->orderByDesc('id')->paginate($perPage);
+                    $query->where(function (Builder $sub) use ($term) {
+                        $sub->where('nama', 'like', "%{$term}%")
+                            ->orWhere('kode', 'like', "%{$term}%");
+                    });
+                }),
+            )
+            ->allowedSorts('nama', 'kode', 'jenis', 'is_active', 'created_at')
+            ->defaultSort('nama')
+            ->orderByDesc('id')
+            ->paginate($perPage, ['*'], 'page', $page);
 
         return $this->paginated($paginator, PerangkatDaerahResource::class, 'Data perangkat daerah berhasil diambil');
     }

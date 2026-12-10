@@ -12,6 +12,9 @@ class DatabaseSeeder extends Seeder
             PerangkatDaerahSeeder::class,
             UserSeeder::class,
             PermintaanSeeder::class,
+            LampiranSeeder::class,
+            KomentarPermintaanSeeder::class,
+            NotificationSeeder::class,
         ]);
     }
 }

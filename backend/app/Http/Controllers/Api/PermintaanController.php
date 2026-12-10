@@ -31,7 +31,7 @@ class PermintaanController extends Controller
 
         $paginator = $this->permintaanService->paginateForUser(
             $request->user(),
-            $request->only(['status', 'prioritas', 'jenis', 'perangkat_daerah_id', 'search', 'page', 'per_page'])
+            $request->only(['filter', 'sort', 'page', 'per_page'])
         );
 
         return $this->paginated($paginator, PermintaanListResource::class, 'Data permintaan berhasil diambil');

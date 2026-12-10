@@ -16,6 +16,7 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Spatie\QueryBuilder\Exceptions\InvalidQuery;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
@@ -66,6 +67,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
 
                 return response()->json($payload, $e->statusCode);
+            }
+
+            if ($e instanceof InvalidQuery) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Parameter query filter atau pengurutan tidak valid.',
+                ], 400);
             }
 
             if ($e instanceof ValidationException) {

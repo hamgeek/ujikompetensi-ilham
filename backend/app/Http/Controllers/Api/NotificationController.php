@@ -21,7 +21,7 @@ class NotificationController extends Controller
     {
         $paginator = $this->notificationService->paginateForUser(
             $request->user(),
-            $request->only(['unread_only', 'page', 'per_page'])
+            $request->only(['filter', 'sort', 'page', 'per_page'])
         );
 
         return $this->paginated($paginator, NotificationResource::class, 'Daftar notifikasi berhasil diambil');

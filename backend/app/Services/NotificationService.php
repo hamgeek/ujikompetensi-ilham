@@ -13,10 +13,14 @@ use App\Notifications\PermintaanProgresAddedNotification;
 use App\Notifications\PermintaanStatusChangedNotification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class NotificationService
 {
@@ -25,13 +29,20 @@ class NotificationService
         $perPage = min(max((int) ($params['per_page'] ?? 15), 1), 50);
         $page = max((int) ($params['page'] ?? 1), 1);
 
-        $query = $user->notifications();
+        $queryRequest = Request::create('/', 'GET', $params);
 
-        if (! empty($params['unread_only']) && filter_var($params['unread_only'], FILTER_VALIDATE_BOOLEAN)) {
-            $query->whereNull('read_at');
-        }
-
-        return $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage, ['*'], 'page', $page);
+        return QueryBuilder::for($user->notifications(), $queryRequest)
+            ->allowedFilters(
+                AllowedFilter::callback('unread_only', function (Builder $query, mixed $value) {
+                    if (filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+                        $query->whereNull('read_at');
+                    }
+                }),
+            )
+            ->allowedSorts('created_at', 'read_at')
+            ->defaultSort('-created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage, ['*'], 'page', $page);
     }
 
     public function unreadCountForUser(User $user): int

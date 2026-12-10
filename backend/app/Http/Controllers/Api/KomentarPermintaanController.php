@@ -8,10 +8,13 @@ use App\Http\Resources\KomentarPermintaanResource;
 use App\Models\KomentarPermintaan;
 use App\Models\Permintaan;
 use App\Services\NotificationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class KomentarPermintaanController extends Controller
 {
@@ -26,15 +29,23 @@ class KomentarPermintaanController extends Controller
         Gate::authorize('view', $permintaan);
 
         $perPage = min(max((int) $request->input('per_page', 20), 1), 50);
+        $page = max((int) $request->input('page', 1), 1);
 
-        $query = $permintaan->komentar()->with('user');
+        $paginator = QueryBuilder::for($permintaan->komentar()->with('user'), $request)
+            ->allowedFilters(
+                AllowedFilter::callback('search', function (Builder $query, mixed $value) {
+                    $term = is_array($value) ? trim(implode(',', $value)) : trim((string) $value);
+                    if ($term === '') {
+                        return;
+                    }
 
-        if ($request->filled('search')) {
-            $term = trim($request->input('search'));
-            $query->where('pesan', 'like', "%{$term}%");
-        }
-
-        $paginator = $query->orderBy('created_at')->orderBy('id')->paginate($perPage);
+                    $query->where('pesan', 'like', "%{$term}%");
+                }),
+            )
+            ->allowedSorts('created_at')
+            ->defaultSort('created_at')
+            ->orderBy('id')
+            ->paginate($perPage, ['*'], 'page', $page);
 
         return $this->paginated($paginator, KomentarPermintaanResource::class, 'Daftar komentar permintaan berhasil diambil');
     }

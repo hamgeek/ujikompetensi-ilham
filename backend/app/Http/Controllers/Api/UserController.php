@@ -8,10 +8,13 @@ use App\Http\Requests\Api\User\StoreUserRequest;
 use App\Http\Requests\Api\User\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class UserController extends Controller
 {
@@ -20,34 +23,35 @@ class UserController extends Controller
         Gate::authorize('viewAny', User::class);
 
         $perPage = min(max((int) $request->input('per_page', 10), 1), 50);
+        $page = max((int) $request->input('page', 1), 1);
 
-        $query = User::with('perangkatDaerah');
+        $paginator = QueryBuilder::for(User::with('perangkatDaerah'), $request)
+            ->allowedFilters(
+                AllowedFilter::exact('peran'),
+                AllowedFilter::exact('perangkat_daerah_id'),
+                AllowedFilter::callback('is_active', function (Builder $query, mixed $value) {
+                    $parsed = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                    if ($parsed !== null) {
+                        $query->where('is_active', $parsed);
+                    }
+                }),
+                AllowedFilter::callback('search', function (Builder $query, mixed $value) {
+                    $term = is_array($value) ? trim(implode(',', $value)) : trim((string) $value);
+                    if ($term === '') {
+                        return;
+                    }
 
-        if ($request->filled('peran')) {
-            $query->where('peran', $request->input('peran'));
-        }
-
-        if ($request->filled('perangkat_daerah_id')) {
-            $query->where('perangkat_daerah_id', $request->input('perangkat_daerah_id'));
-        }
-
-        if ($request->has('is_active') && $request->input('is_active') !== '') {
-            $active = filter_var($request->input('is_active'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            if ($active !== null) {
-                $query->where('is_active', $active);
-            }
-        }
-
-        if ($request->filled('search')) {
-            $term = trim($request->input('search'));
-            $query->where(function ($q) use ($term) {
-                $q->where('name', 'like', "%{$term}%")
-                    ->orWhere('username', 'like', "%{$term}%")
-                    ->orWhere('email', 'like', "%{$term}%");
-            });
-        }
-
-        $paginator = $query->orderBy('name')->orderByDesc('id')->paginate($perPage);
+                    $query->where(function (Builder $sub) use ($term) {
+                        $sub->where('name', 'like', "%{$term}%")
+                            ->orWhere('username', 'like', "%{$term}%")
+                            ->orWhere('email', 'like', "%{$term}%");
+                    });
+                }),
+            )
+            ->allowedSorts('name', 'username', 'peran', 'is_active', 'created_at')
+            ->defaultSort('name')
+            ->orderByDesc('id')
+            ->paginate($perPage, ['*'], 'page', $page);
 
         return $this->paginated($paginator, UserResource::class, 'Data pengguna berhasil diambil');
     }

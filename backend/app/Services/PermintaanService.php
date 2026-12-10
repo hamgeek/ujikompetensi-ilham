@@ -11,9 +11,13 @@ use App\Models\RiwayatStatus;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class PermintaanService
 {
@@ -31,29 +35,35 @@ class PermintaanService
         $perPage = min(max((int) ($params['per_page'] ?? 10), 1), 50);
         $page = max((int) ($params['page'] ?? 1), 1);
 
-        $query = Permintaan::with('perangkatDaerah')->forUser($user);
+        $baseQuery = Permintaan::with('perangkatDaerah')->forUser($user);
+        $queryRequest = Request::create('/', 'GET', $params);
 
-        if (! empty($params['status'])) {
-            $query->where('status', $params['status']);
-        }
-        if (! empty($params['prioritas'])) {
-            $query->where('prioritas', $params['prioritas']);
-        }
-        if (! empty($params['jenis'])) {
-            $query->where('jenis', $params['jenis']);
-        }
-        if ($user->peran === PeranUser::Admin && ! empty($params['perangkat_daerah_id'])) {
-            $query->where('perangkat_daerah_id', $params['perangkat_daerah_id']);
-        }
-        if (! empty($params['search'])) {
-            $term = trim($params['search']);
-            $query->where(function ($q) use ($term) {
-                $q->where('nomor', 'like', "%{$term}%")
-                    ->orWhere('judul', 'like', "%{$term}%");
-            });
-        }
+        return QueryBuilder::for($baseQuery, $queryRequest)
+            ->allowedFilters(
+                AllowedFilter::exact('status'),
+                AllowedFilter::exact('prioritas'),
+                AllowedFilter::exact('jenis'),
+                AllowedFilter::callback('perangkat_daerah_id', function (Builder $query, mixed $value) use ($user) {
+                    if ($user->peran === PeranUser::Admin && is_string($value) && $value !== '') {
+                        $query->where('perangkat_daerah_id', $value);
+                    }
+                }),
+                AllowedFilter::callback('search', function (Builder $query, mixed $value) {
+                    $term = is_array($value) ? trim(implode(',', $value)) : trim((string) $value);
+                    if ($term === '') {
+                        return;
+                    }
 
-        return $query->orderByDesc('updated_at')->orderByDesc('id')->paginate($perPage, ['*'], 'page', $page);
+                    $query->where(function (Builder $sub) use ($term) {
+                        $sub->where('nomor', 'like', "%{$term}%")
+                            ->orWhere('judul', 'like', "%{$term}%");
+                    });
+                }),
+            )
+            ->allowedSorts('created_at', 'updated_at', 'target_tanggal', 'nomor', 'status', 'prioritas')
+            ->defaultSort('-updated_at')
+            ->orderByDesc('id')
+            ->paginate($perPage, ['*'], 'page', $page);
     }
 
     public function loadDetail(Permintaan $permintaan): Permintaan
