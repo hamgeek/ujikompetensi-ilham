@@ -2,46 +2,53 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
-    /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
-     *
-     * @return array<string, mixed>
-     */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
+        if ($user instanceof User) {
+            $user->loadMissing('perangkatDaerah');
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'username' => $user->username,
+                    'email' => $user->email,
+                    'peran' => $user->peran->value,
+                    'is_active' => $user->is_active,
+                    'perangkat_daerah_id' => $user->perangkat_daerah_id,
+                    'perangkat_daerah' => $user->perangkatDaerah ? [
+                        'id' => $user->perangkatDaerah->id,
+                        'kode' => $user->perangkatDaerah->kode,
+                        'nama' => $user->perangkatDaerah->nama,
+                        'jenis' => $user->perangkatDaerah->jenis->value,
+                    ] : null,
+                ] : null,
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'notifications' => [
+                'unread_count' => $user instanceof User ? $user->unreadNotifications()->count() : 0,
+            ],
+            'flash' => [
+                'status' => $request->session()->get('status'),
+            ],
         ];
     }
 }

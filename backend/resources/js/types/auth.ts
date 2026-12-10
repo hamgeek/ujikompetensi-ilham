@@ -1,32 +1,31 @@
-export type User = {
-  id: number;
-  name: string;
-  email: string;
-  avatar?: string;
-  email_verified_at: string | null;
-  two_factor_enabled?: boolean;
-  created_at: string;
-  updated_at: string;
-  [key: string]: unknown;
-};
+import type { JenisPerangkatDaerah, PeranUser } from './api';
 
-export type Auth = {
-  user: User;
-};
+export interface AuthUser {
+    id: string;
+    name: string;
+    username: string;
+    email: string | null;
+    peran: PeranUser;
+    is_active: boolean;
+    perangkat_daerah_id: string | null;
+    perangkat_daerah?: {
+        id: string;
+        kode: string;
+        nama: string;
+        jenis: JenisPerangkatDaerah;
+    } | null;
+}
 
-export type Passkey = {
-  id: number;
-  name: string;
-  authenticator: string | null;
-  created_at_diff: string;
-  last_used_at_diff: string | null;
-};
-
-export type TwoFactorSetupData = {
-  svg: string;
-  url: string;
-};
-
-export type TwoFactorSecretKey = {
-  secretKey: string;
-};
+export interface SharedPageProps {
+    name: string;
+    auth: {
+        user: AuthUser | null;
+    };
+    notifications: {
+        unread_count: number;
+    };
+    flash?: {
+        status?: string | null;
+    };
+    [key: string]: unknown;
+}
